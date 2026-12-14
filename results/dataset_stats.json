@@ -1,0 +1,43 @@
+{
+  "corpus": {
+    "n_documents": 5183,
+    "mean_tokens": 214.6280146633224,
+    "mean_sentences": 8.865907775419641
+  },
+  "train": {
+    "n_claims": 809,
+    "mean_claim_tokens": 12.332509270704573,
+    "labels": {
+      "NEI": 304,
+      "CONTRADICT": 173,
+      "SUPPORT": 332
+    },
+    "n_claims_with_evidence": 505,
+    "n_evidence_docs": 564,
+    "claims_with_multiple_evidence_docs": 37
+  },
+  "dev": {
+    "n_claims": 300,
+    "mean_claim_tokens": 12.506666666666666,
+    "labels": {
+      "NEI": 112,
+      "SUPPORT": 124,
+      "CONTRADICT": 64
+    },
+    "n_claims_with_evidence": 188,
+    "n_evidence_docs": 209,
+    "claims_with_multiple_evidence_docs": 10
+  },
+  "test": {
+    "n_claims": 300,
+    "mean_claim_tokens": 12.06
+  },
+  "dev_qrels_evidence": {
+    "n_queries": 188,
+    "n_pairs": 209
+  },
+  "dev_qrels_beir": {
+    "n_queries": 300,
+    "n_pairs": 339
+  }
+}

@@ -1,0 +1,51 @@
+# BM25 on the ORIGINAL English claims.
+# This is the "no translation" reference: how well lexical retrieval works
+# before any Italian -> English step is introduced.
+
+[data]
+dir = "data/scifact"
+
+[tuning]
+split = "train"
+protocol = "evidence"
+metric = "ndcg@10"
+k1 = [0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1]
+b = [0.0, 0.2, 0.4, 0.6, 0.75, 0.9, 1.0]
+include_title = [true, false]
+
+# Preprocessing variants compared during tuning (ablation).
+[tuning.tokenizers.stem_stop]
+remove_stopwords = true
+stem = true
+
+[tuning.tokenizers.stem_nostop]
+remove_stopwords = false
+stem = true
+
+[tuning.tokenizers.nostem_stop]
+remove_stopwords = true
+stem = false
+
+# Lemmatisation with spaCy instead of stemming, as in the course notebooks (L0.1-L0.2).
+# Same stop words and regex as stem_stop: only the morphological normalisation changes.
+[tuning.tokenizers.lemma_stop]
+remove_stopwords = true
+stem = false
+lemmatize = true
+spacy_model = "en_core_web_lg"
+
+[evaluation]
+split = "dev"
+protocols = ["evidence", "beir"]
+retrieve_k = 100
+# Reference configuration evaluated next to the tuned one:
+# Anserini/BEIR defaults (k1=0.9, b=0.4, stemming, Lucene stop words, title included).
+default_k1 = 0.9
+default_b = 0.4
+# Second reference: the defaults of the course's SearchEngine (nlp/search.py, L0.2),
+# i.e. Robertson's classic k1 = 1.2, b = 0.75.
+course_k1 = 1.2
+course_b = 0.75
+
+[output]
+dir = "results/bm25_en"

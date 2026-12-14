@@ -1,0 +1,13 @@
+{
+  "name": "Helsinki-NLP/opus-mt-it-en",
+  "revision": null,
+  "num_beams": 4,
+  "device": "cpu",
+  "transformers": "5.27.0",
+  "torch": "2.15.0+cpu",
+  "source_file": "translations\\claims_dev_it.csv",
+  "source_column": "claim_it",
+  "n_claims": 300,
+  "n_post_edited": 2,
+  "seconds": 149.8
+}

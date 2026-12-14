@@ -1,0 +1,70 @@
+== deberta_gold_en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          87   24          13
+NEI              18   85           9
+CONTRADICT       13   16          35
+
+== deberta_gold_it2en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          85   29          10
+NEI              19   84           9
+CONTRADICT       18   15          31
+
+== deberta_none_en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT           0  124           0
+NEI               0  111           1
+CONTRADICT        0   64           0
+
+== deberta_bm25_en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          87   20          17
+NEI              42   55          15
+CONTRADICT       11   16          37
+
+== deberta_bm25_it2en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          84   28          12
+NEI              45   56          11
+CONTRADICT       15   19          30
+
+== deberta_me5_it
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          77   32          15
+NEI              45   55          12
+CONTRADICT       18   19          27
+
+== deberta_hybw_it
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          87   25          12
+NEI              49   52          11
+CONTRADICT       19   14          31
+
+== mdeberta_gold_en
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          69   31          24
+NEI              28   67          17
+CONTRADICT       12   18          34
+
+== mdeberta_gold_it
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          77   21          26
+NEI              36   60          16
+CONTRADICT       18   16          30
+
+== mdeberta_me5_it
+predicted   SUPPORT  NEI  CONTRADICT
+gold                                
+SUPPORT          83   11          30
+NEI              67   25          20
+CONTRADICT       23   10          31
+

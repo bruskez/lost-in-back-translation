@@ -1,0 +1,6 @@
+claim_id,claim_en,claim_it2en,rank_bm25_en,rank_bm25_it2en,rank_me5_en,rank_me5_it
+171,Basophils counteract disease development in patients with systemic lupus erythematosus (SLE).,Basophils contrast the development of the disease in patients with systemic lupus erythematosus (LES).,1.0,1.0,1.0,2.0
+213,CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.,PCR is not predictive of postoperative mortality after an orthocoronal bypass surgery (CABG).,,,,
+516,High levels of CRP reduces the risk of exacerbations in chronic obstructive pulmonary disease (COPD).,High PCR levels reduce the risk of exacerbation in chronic obstructive pulmonary disease (COPD).,1.0,2.0,1.0,1.0
+521,High-sensitivity cardiac troponin T (HSCT-T) dosage may not be diagnostic if the onset of symptoms occurs less than 3 hours before acute myocardial injury (AMI).,High sensitivity cardiac troponin T (HSCT-T) dosage may not be diagnostic if symptoms started less than 3 hours before acute myocardial injury (IMA).,1.0,1.0,1.0,1.0
+1271,The severity of cardiac involvement in amyloidosis can be described by the degree of transmurality of late gadolinium enhancement in MRI.,The severity of cardiac involvement in amyloidosis can be described by the degree of transmurality of the late gadolinium enhancement to MRI.,1.0,1.0,1.0,1.0

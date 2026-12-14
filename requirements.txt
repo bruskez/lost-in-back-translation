@@ -1,0 +1,22 @@
+# Same dependencies as pyproject.toml, for environments where you prefer
+# `pip install -r requirements.txt` (e.g. Colab). Then: pip install -e .
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+matplotlib>=3.8
+bm25s>=0.2.10
+PyStemmer>=2.2
+pytest>=8
+# Translation and dense retrievers (phase 1-2)
+torch>=2.1
+transformers>=4.40
+sentencepiece>=0.1.99
+sacremoses>=0.1
+# Lemmatisation ablation (then: python -m spacy download en_core_web_lg)
+spacy>=3.7
+# Phase 4 analysis (regressions)
+statsmodels>=0.14
+# Demo notebooks
+nbformat>=5.9
+nbconvert>=7
+ipykernel>=6

@@ -1,0 +1,92 @@
+# Phase 2: every retriever x query condition, evaluated with the same code.
+#
+# Query conditions (dev split):
+#   en          original English claim                       -> upper bound (no language gap)
+#   it          post-edited Italian claim                    -> what a user would actually type
+#   it2en       Italian claim back-translated with OPUS-MT    -> translate-then-retrieve
+#   it2en_draft OPUS-MT on the unedited LLM draft             -> sensitivity to post-editing
+
+[data]
+dir = "data/scifact"
+split = "dev"
+protocols = ["evidence", "beir"]   # evidence = main protocol, beir = literature comparison
+retrieve_k = 100
+
+[queries.it]
+file = "translations/claims_dev_it.csv"
+column = "claim_it"
+[queries.it2en]
+file = "translations/claims_dev_it2en_opus.csv"
+column = "claim_en_mt"
+[queries.it2en_draft]
+file = "translations/claims_dev_draft_it2en_opus.csv"
+column = "claim_en_mt"
+
+# ---------------------------------------------------------------- retrievers
+[retrievers.bm25]
+type = "bm25"
+config = "results/bm25_en/config_tuned.json"   # tuned on train (k1=1.5, b=0.4)
+
+# English-only encoder: used on English text (original or machine-translated).
+[retrievers.e5]
+type = "dense"
+model_name = "intfloat/e5-small-v2"
+
+# Multilingual encoder of the same family: can read the Italian claim directly.
+[retrievers.me5]
+type = "dense"
+model_name = "intfloat/multilingual-e5-small"
+
+# ---------------------------------------------------------------- systems
+# name = [retriever, query condition]
+[systems]
+bm25_en          = ["bm25", "en"]
+bm25_it2en       = ["bm25", "it2en"]
+bm25_it2en_draft = ["bm25", "it2en_draft"]
+bm25_it          = ["bm25", "it"]       # strawman: Italian words vs English index (lower bound)
+e5_en            = ["e5", "en"]
+e5_it2en         = ["e5", "it2en"]
+me5_en           = ["me5", "en"]
+me5_it2en        = ["me5", "it2en"]
+me5_it           = ["me5", "it"]
+
+# ---------------------------------------------------------------- hybrids
+# Fusion of a lexical and a dense system. RRF has no tuned parameter;
+# for weighted fusion alpha is tuned on TRAIN (English claims, see [fusion]).
+[hybrids.hyb_rrf_it]
+method = "rrf"
+systems = ["bm25_it2en", "me5_it"]
+[hybrids.hyb_w_it]
+method = "weighted"
+systems = ["bm25_it2en", "me5_it"]
+[hybrids.hyb_rrf_en]
+method = "rrf"
+systems = ["bm25_en", "me5_en"]
+
+[fusion]
+rrf_k = 60
+alpha_grid = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+tune_split = "train"
+# Train claims exist only in English, so alpha is tuned on bm25 + me5 over the
+# English train claims and then applied unchanged to the Italian dev condition.
+tune_retrievers = ["bm25", "me5"]
+
+# ---------------------------------------------------------------- paired tests
+# [A, B]: tests mean(A - B) on per-query scores, evidence protocol, Holm-corrected.
+[comparisons]
+pairs = [
+  ["me5_it", "bm25_it2en"],         # RQ: multilingual dense vs translate-then-BM25
+  ["bm25_it2en", "bm25_en"],        # cost of the language gap for lexical retrieval
+  ["me5_it", "me5_en"],             # cost of the language gap for multilingual dense
+  ["me5_it2en", "me5_it"],          # does translate-test help even a multilingual encoder?
+  ["e5_it2en", "bm25_it2en"],       # dense vs lexical, both after MT
+  ["e5_en", "bm25_en"],             # dense vs lexical, monolingual English (context)
+  ["hyb_rrf_it", "bm25_it2en"],     # does fusion beat the lexical baseline?
+  ["hyb_rrf_it", "me5_it"],         # ... and the multilingual encoder?
+  ["hyb_w_it", "hyb_rrf_it"],       # tuned weighted fusion vs parameter-free RRF
+  ["bm25_it2en", "bm25_it2en_draft"], # effect of human post-editing
+]
+metrics = ["ndcg@10", "recall@10", "success@10"]
+
+[output]
+dir = "results/retrieval"

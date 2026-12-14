@@ -1,0 +1,15 @@
+error_type,cause,source,n_applicable,n_with_cause,share,n_uncertain,n_missing,definition
+retrieval,mt_lost_shared_term,fact,61,24,0.39344262295081966,0,0,translate-then-BM25 fails and the back-translation lost a term the claim shares with the gold abstract
+retrieval,vocabulary_mismatch_in_en,fact,61,23,0.3770491803278688,0,0,BM25 fails (rank > 3) on the ORIGINAL English claim too
+retrieval,acronym_translated,fact,61,0,0.0,0,0,the Italian claim uses an Italian acronym (CRP -> PCR)
+retrieval,dense_only_failure,fact,61,25,0.4098360655737705,0,0,mE5 fails while translate-then-BM25 succeeds
+retrieval,mt_meaning_changed,answer,36,7,0.19444444444444445,0,0,answer n to q_mt_meaning: the back-translation changed the meaning of the (post-edited) Italian claim
+retrieval,dense_on_topic_wrong_doc,answer,41,22,0.5365853658536586,0,0,answer y to q_me5_topic: mE5 ranks first an abstract on the claim's topic that is not the evidence (semantic drift)
+verification,polarity_flip,fact,40,5,0.125,0,0,with gold evidence the verifier gives the opposite verdict (SUPPORT <-> CONTRADICT)
+verification,evidence_missed_as_nei,fact,40,12,0.3,0,0,with gold evidence the verifier says NEI (evidence not recognised)
+verification,negation,fact,40,3,0.075,0,0,the claim contains a negation
+verification,number,fact,40,17,0.425,0,0,the claim contains a number
+verification,rationale_truncated,fact,40,3,0.075,0,0,the rationale sentence is beyond the verifier's 512-token input
+verification,spurious_evidence,fact,40,15,0.375,0,0,NEI claim decided as SUPPORT/CONTRADICT by a retrieved on-topic abstract
+verification,implicit_evidence,answer,17,13,0.7647058823529411,0,0,answer n to q_rationale_explicit: the gold rationale supports/refutes the claim only through domain inference
+verification,label_questionable,answer,23,1,0.043478260869565216,0,0,"answer y to q_decider_is_evidence: NEI claim, but the abstract that decided the verdict does seem to contain evidence"

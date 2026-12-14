@@ -1,0 +1,16 @@
+{
+  "deberta": {
+    "model": "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli",
+    "revision": null,
+    "device": "cpu",
+    "transformers": "5.27.0",
+    "torch": "2.15.0+cpu"
+  },
+  "mdeberta": {
+    "model": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+    "revision": null,
+    "device": "cpu",
+    "transformers": "5.27.0",
+    "torch": "2.15.0+cpu"
+  }
+}

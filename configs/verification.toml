@@ -1,0 +1,62 @@
+# Phase 3: claim verification with an off-the-shelf NLI model, with gold /
+# retrieved / no evidence, to separate retrieval errors from verification errors.
+
+[data]
+dir = "data/scifact"
+split = "dev"                 # all 300 dev claims, NEI included (124 S / 112 NEI / 64 C)
+runs_dir = "results/retrieval/runs"
+
+# Claim texts given to the verifier (same files as phase 2).
+[queries.it]
+file = "translations/claims_dev_it.csv"
+column = "claim_it"
+[queries.it2en]
+file = "translations/claims_dev_it2en_opus.csv"
+column = "claim_en_mt"
+
+[verifiers.deberta]           # English NLI: MNLI + FEVER-NLI + ANLI, 184M parameters
+model_name = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+[verifiers.mdeberta]          # multilingual NLI (XNLI + multilingual NLI), 280M parameters
+model_name = "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7"
+
+[evidence]
+k = [1, 3]                    # top-k retrieved abstracts read by the verifier
+main_k = 3
+
+# name = [verifier, claim text, evidence]
+# evidence: "gold" (oracle), "none" (empty premise), or the name of a retrieval run.
+[conditions]
+deberta_gold_en      = ["deberta", "en", "gold"]
+deberta_gold_it2en   = ["deberta", "it2en", "gold"]       # cost of MT for the verifier alone
+deberta_none_en      = ["deberta", "en", "none"]          # claim only: what can be said without evidence?
+deberta_bm25_en      = ["deberta", "en", "bm25_en"]       # English pipeline (upper bound)
+deberta_bm25_it2en   = ["deberta", "it2en", "bm25_it2en"] # translate-then-retrieve-then-verify
+deberta_me5_it       = ["deberta", "it2en", "me5_it"]     # dense retrieval on Italian, verifier on MT
+deberta_hybw_it      = ["deberta", "it2en", "hyb_w_it"]   # hybrid retrieval, verifier on MT
+mdeberta_gold_en     = ["mdeberta", "en", "gold"]
+mdeberta_gold_it     = ["mdeberta", "it", "gold"]         # cross-lingual NLI: Italian claim, English abstract
+mdeberta_me5_it      = ["mdeberta", "it", "me5_it"]       # translation-free pipeline
+
+# Oracle of each pipeline for the error decomposition: same verifier and claim text, gold evidence.
+[oracles]
+deberta_bm25_en    = "deberta_gold_en"
+deberta_bm25_it2en = "deberta_gold_it2en"
+deberta_me5_it     = "deberta_gold_it2en"
+deberta_hybw_it    = "deberta_gold_it2en"
+mdeberta_me5_it    = "mdeberta_gold_it"
+
+[comparisons]
+pairs = [
+  ["deberta_gold_en", "deberta_none_en"],          # does the evidence matter at all?
+  ["deberta_gold_it2en", "deberta_gold_en"],       # MT cost, verification only
+  ["deberta_bm25_en", "deberta_gold_en"],          # retrieval cost, English
+  ["deberta_bm25_it2en", "deberta_gold_it2en"],    # retrieval cost, Italian pipeline
+  ["deberta_bm25_it2en", "deberta_bm25_en"],       # end-to-end language gap
+  ["deberta_me5_it", "deberta_bm25_it2en"],        # does the retrieval difference reach the verdict?
+  ["deberta_hybw_it", "deberta_bm25_it2en"],
+  ["mdeberta_gold_it", "mdeberta_gold_en"],        # cross-lingual NLI cost
+  ["mdeberta_me5_it", "deberta_bm25_it2en"],       # translation-free vs translate pipeline
+]
+
+[output]
+dir = "results/verification"

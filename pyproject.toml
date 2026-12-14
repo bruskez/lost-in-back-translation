@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xfc"
+version = "0.1.0"
+description = "Cross-lingual (Italian -> English) evidence retrieval and claim verification on SciFact"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "bm25s>=0.2.10",
+    "PyStemmer>=2.2",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Machine translation (IT -> EN back-translation with OPUS-MT)
+mt = ["torch>=2.1", "transformers>=4.40", "sentencepiece>=0.1.99", "sacremoses>=0.1"]
+# Lemmatisation ablation for BM25 (as in the course); then: python -m spacy download en_core_web_lg
+lemma = ["spacy>=3.7"]
+# Phase 4: regressions with standard errors
+analysis = ["statsmodels>=0.14"]
+# Executing the demo notebooks
+notebooks = ["nbformat>=5.9", "nbconvert>=7", "ipykernel>=6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

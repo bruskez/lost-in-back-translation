@@ -1,0 +1,18 @@
+{
+  "n_cases": 101,
+  "by_error_type": {
+    "retrieval": 61,
+    "verification": 40
+  },
+  "questions_asked": 117,
+  "questions_answered": 117,
+  "answers_uncertain": 0,
+  "n_multiple_causes": {
+    "retrieval": 31,
+    "verification": 25
+  },
+  "n_without_cause": {
+    "verification": 3,
+    "retrieval": 2
+  }
+}

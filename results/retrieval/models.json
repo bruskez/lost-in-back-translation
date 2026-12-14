@@ -1,0 +1,16 @@
+{
+  "e5": {
+    "model": "intfloat/e5-small-v2",
+    "revision": null,
+    "device": "cpu",
+    "transformers": "5.27.0",
+    "torch": "2.15.0+cpu"
+  },
+  "me5": {
+    "model": "intfloat/multilingual-e5-small",
+    "revision": null,
+    "device": "cpu",
+    "transformers": "5.27.0",
+    "torch": "2.15.0+cpu"
+  }
+}

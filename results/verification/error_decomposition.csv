@@ -1,0 +1,11 @@
+,correct,verifier_error,retrieval_miss,distraction,spurious_evidence,n
+deberta_bm25_en@k1,178,83,18,0,21,300
+deberta_bm25_en,179,76,5,5,35,300
+deberta_bm25_it2en@k1,172,88,23,0,17,300
+deberta_bm25_it2en,170,87,9,2,32,300
+deberta_me5_it@k1,162,87,33,1,17,300
+deberta_me5_it,159,89,11,6,35,300
+deberta_hybw_it@k1,179,91,13,0,17,300
+deberta_hybw_it,170,90,4,1,35,300
+mdeberta_me5_it@k1,139,117,22,1,21,300
+mdeberta_me5_it,139,110,7,7,37,300

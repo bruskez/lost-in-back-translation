@@ -1,0 +1,14 @@
+{
+  "k1": 1.5,
+  "b": 0.4,
+  "include_title": true,
+  "tokenizer": {
+    "language": "english",
+    "lowercase": true,
+    "remove_stopwords": true,
+    "stem": true,
+    "lemmatize": false,
+    "spacy_model": "en_core_web_lg",
+    "token_pattern": "(?u)\\b\\w+\\b"
+  }
+}

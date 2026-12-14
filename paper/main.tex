@@ -1,0 +1,346 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[authoryear,round]{natbib}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xurl}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.85}
+
+% TODO(Roberto): surname and repository URL.
+\title{Lost in Back-Translation? Translate-then-BM25 vs.\ Multilingual Dense Retrieval
+for Verifying Italian Health Claims against English Evidence}
+\author{Roberto [Surname]\\ \small Natural Language Processing, a.y.\ 2026--27, Track 2\\
+\small \url{https://github.com/[user]/xling-factcheck}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Scientific evidence is mostly written in English, but people ask about health in their own language. We
+study how an Italian claim should be matched against English abstracts before a verdict: translate it and use
+BM25, or search directly with a multilingual encoder? We build a parallel version of SciFact, where every dev
+claim exists in English and in a post-edited Italian version, so that the cost of the language can be
+measured claim by claim. Translate-then-BM25 (nDCG@10 0.785) is not worse than multilingual dense retrieval
+(0.730), and the two fail on different claims, so combining them reaches the English upper bound. BM25 fails
+when the back-translation uses a different word from the abstract, even when the translation is correct. For
+the verdict, retrieval costs about 0.09 macro-F1, translation costs little, and the main bottleneck is the
+verifier.
+\end{abstract}
+
+\section{Introduction}
+
+A fact-checking system first retrieves evidence for a claim, then decides whether the evidence
+\textsc{supports} it, \textsc{contradicts} it, or gives not enough information (\textsc{nei}). In health and
+science the evidence is mostly in English, while many claims are not. To verify an Italian claim we must cross
+a language boundary, and the first question is \emph{where}: translate the claim into English and use a
+standard lexical retriever, or put both languages in the same vector space with a multilingual encoder.
+
+\paragraph{Reference paper.}
+\citet{pikuliak2023multiclaim} study \emph{previously fact-checked claim retrieval}: given a social-media
+post, rank the existing fact-checks so that the relevant ones come first. Their dataset, MultiClaim, has 28k
+posts in 27 languages, 206k fact-checks in 39 languages and 31k post--fact-check pairs. They compare BM25 and
+20 text-embedding models, each run on the original texts and on their English machine translation, with
+success@10 as the main metric. They find that English embedding models are the best option, that machine
+translation helps both BM25 and embeddings, and that BM25 on the original texts mostly returns fact-checks in
+the same language as the post.
+
+Two limits of the paper motivate this project. First, each post exists only in its own language: there is no
+English version of the \emph{same} claim written by a person, so the cost of the language cannot be separated
+from the difficulty of the content. Per-language results are given only for languages with more than 100
+pairs, and Italian is not among them. Second, the paper evaluates retrieval only: it does not ask which claims
+are hurt by translation, or what happens to the final verdict.
+
+\paragraph{Related work.}
+\citet{ramponi2025multilingual} continue this line of work on crosslingual retrieval without translation and
+show that the crosslingual setting has its own characteristics. \citet{artetxe2023revisiting} show, for
+classification, that \emph{translate-test} (translate the input into English and use an English model) is a
+stronger baseline than usually assumed. The SciFact dataset contains expert-written scientific
+claims with abstracts annotated with evidence sentences, and it is part of the BEIR benchmark.
+
+\paragraph{This project.}
+We move the question of \citet{pikuliak2023multiclaim} to scientific claim verification, in a paired setting:
+the same claims and the same corpus, in English and in Italian. This lets us measure the cost of the language
+claim by claim, follow retrieval errors to the verdict, and explain the failures. The change of language is
+the stress condition required by the track.
+
+\section{Research question and methodology}
+
+\paragraph{Research questions.}
+\begin{itemize}
+  \item \textbf{RQ1 (retrieval).} For Italian claims and English evidence, is translate-then-BM25 or direct
+  multilingual dense retrieval better, and how far are they from retrieval with the English claim?
+  \item \textbf{RQ2 (verdict).} How do retrieval errors affect the verdict, compared with errors of the
+  verifier itself?
+  \item \textbf{RQ3 (why).} Which properties of a claim explain the failures of each approach?
+\end{itemize}
+
+\paragraph{Problem definition.}
+Let $D$ be a corpus of English abstracts and $c$ a claim with label $y\in\{\textsc{s},\textsc{c},
+\textsc{nei}\}$ and gold evidence $E(c)\subset D$ (empty for \textsc{nei}). A retriever ranks $D$ for a query
+$q$. We use three queries: the original English claim $c_{en}$ (upper bound), the Italian claim $c_{it}$, and
+its translation back into English, $\mathrm{MT}(c_{it})$. A verifier reads the claim and each of the top-$k$
+abstracts and returns probabilities for entailment, neutral and contradiction. The verdict is given by the
+most confident non-neutral abstract; if all abstracts are neutral, the verdict is \textsc{nei}. No threshold
+is tuned.
+
+\paragraph{Italian claims.}
+A draft Italian translation of the 300 dev claims was produced with an LLM and fully post-edited by the
+author, a native Italian speaker, with written rules: numbers unchanged, acronyms in the form used in Italian
+clinical practice (e.g.\ CRP$\to$PCR, while HIV and DNA stay unchanged), and acronyms never expanded if the
+original does not expand them. Post-editing changed 2 of the 300 claims. The Italian claims are translated
+back into English with a \emph{different} system, the open OPUS-MT model \texttt{opus-mt-it-en}, so that the
+back-translation does not simply undo the forward translation.
+
+\paragraph{Retrievers.}
+\begin{itemize}
+  \item \textbf{BM25} on title and abstract, with lower-casing, stop-word removal and stemming. Its
+  parameters ($k_1{=}1.5$, $b{=}0.4$) and preprocessing were tuned on the 809 \emph{train} claims, so the
+  lexical baseline is a serious one. With the course defaults ($k_1{=}1.2$, $b{=}0.75$) our implementation
+  gives exactly the same result as the search engine of the course (nDCG@10 0.838), and tuning adds only
+  $+0.003$. Lemmatization with spaCy, as in the course, was slightly worse than stemming on train (0.854 vs.\
+  0.862).
+  \item \textbf{Dense}: the English encoder \texttt{e5-small-v2} (33M parameters) and its multilingual version
+  \texttt{multilingual-e5-small} (mE5, 118M), with mean pooling and cosine similarity.
+  \item \textbf{Combinations} of BM25 on the back-translation and mE5 on the Italian claim: reciprocal rank
+  fusion (each document scores $\sum 1/(60+\text{rank})$), and a weighted sum of the two normalised scores,
+  $\alpha\,s_{\text{BM25}}+(1-\alpha)\,s_{\text{mE5}}$, with $\alpha=0.6$ chosen on train.
+\end{itemize}
+
+\paragraph{Verifier.}
+An off-the-shelf NLI model, DeBERTa-v3-base trained on MNLI, FEVER and ANLI, used without fine-tuning
+(premise: title and abstract; hypothesis: the claim in English). For a pipeline without any translation we
+also use its multilingual version, mDeBERTa, on the Italian claim. The evidence is either the gold abstracts
+(\emph{oracle}), the top-$k$ retrieved abstracts ($k=1$ or $3$), or nothing. Oracle and pipeline use the same
+verifier, so each wrong verdict of the pipeline can be attributed to the \emph{verifier} (the oracle is wrong
+too) or to the \emph{evidence} (the oracle is right).
+
+\paragraph{Error analysis.}
+For each claim we compute simple properties: whether it contains a number, an acronym or a negation; how rare
+its rarest word is; how many words it shares with the gold abstract (\emph{overlap}); whether the
+back-translation \emph{lost a word shared with the gold abstract}; and how many subword pieces the Italian
+claim needs in the mE5 tokenizer. We relate them to rank-1 success with a logistic regression per system. BM25
+on the English claim, which is never translated, is a control. Finally, 101 failures were inspected by hand.
+A failure can have more than one cause, so each failure gets a \emph{set} of causes: some computed by simple
+rules, the others from the author's yes/no answers to one or two questions per case, such as \emph{``does the
+back-translation say the same as the Italian claim?''}. No LLM was used as a judge.
+
+\paragraph{Statistics.}
+All systems are compared on the same claims. As in the course, we report the mean paired difference with a
+95\% bootstrap interval over claims (10{,}000 resamples), the number of claims won by each system, and an
+exact McNemar or sign test on them. Because we make several planned comparisons, the bootstrap p-values are
+corrected with the Holm method.
+
+\paragraph{What is original.}
+With respect to \citet{pikuliak2023multiclaim}: a parallel, post-edited Italian version of SciFact; evidence
+retrieval followed by a verdict; the split of wrong verdicts between retrieval and verifier; the combination of
+the two Italian strategies; and the explanation of failures through claim properties and a manual analysis.
+
+\section{Experimental results}
+
+\paragraph{Data and metrics.}
+SciFact has 5{,}183 abstracts and 809 train, 300 dev and 300 test claims; the test labels are not public, so
+\emph{train} is used for every tuning choice and \emph{dev} as test set. For retrieval, the relevant abstracts
+are those with annotated evidence, so the 112 \textsc{nei} claims are left out: 188 claims. The main metric is
+nDCG@10; success@10 says whether a gold abstract is in the top 10. As a sanity check, our BM25 scores 0.680 with
+the BEIR relevance definition, close to the 0.665 published by BEIR. Verdicts are evaluated with
+macro-F1 on all 300 dev claims.
+
+\paragraph{Resources.}
+Everything runs on a laptop CPU in about two hours, with small open models (33M--280M parameters). This is
+enough for the question, which is a comparison: all systems have the same budget, and with intervals of about
+$\pm0.03$--$0.05$ nDCG@10 it is the number of claims, not the size of the models, that limits what we can
+detect.
+
+\subsection{RQ1: retrieval}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/retrieval_ndcg.pdf}
+  \caption{nDCG@10 on the 188 dev claims with evidence, with 95\% bootstrap intervals. Grey: English claim
+  (upper bound); blue: translate-then-retrieve; orange: multilingual encoder on the Italian claim; green:
+  combination of the two.}
+  \label{fig:retrieval}
+\end{figure}
+
+\begin{table}[!htb]
+  \centering
+  \begin{tabular}{lccc}
+    \toprule
+    Comparison (nDCG@10) & difference [95\% CI] & wins & $p_\text{Holm}$ \\
+    \midrule
+    mE5(it) vs.\ BM25(it2en) & $-0.054$ [$-0.108$, $-0.001$] & 36 / 60 & 0.15 \\
+    BM25(it2en) vs.\ BM25(en) & $-0.057$ [$-0.091$, $-0.026$] & 12 / 34 & 0.001 \\
+    mE5(it) vs.\ mE5(en) & $-0.092$ [$-0.129$, $-0.056$] & 14 / 56 & $<$0.001 \\
+    mE5(it2en) vs.\ mE5(it) & $+0.071$ [$+0.040$, $+0.104$] & 56 / 16 & $<$0.001 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Paired comparisons on the 188 claims. \emph{Wins}: claims where the first system is better / where
+  the second is better.}
+  \label{tab:paired}
+\end{table}
+
+BM25 on the raw Italian claim (0.344) is only a lower bound: Italian words rarely match an English index. The
+real comparison is between translate-then-BM25 (0.785) and mE5 on the Italian claim (0.730). BM25 ranks the
+evidence higher on more claims (60 vs.\ 36), but the difference is not significant after the Holm correction,
+and on success@10 there is no difference at all ($-0.027$ [$-0.080$, $+0.027$]). So translation is not worse,
+and at most it ranks the evidence a little higher.
+
+Both strategies lose something with respect to the English claim ($-0.057$ for BM25, $-0.092$ for mE5).
+Translation also helps the multilingual encoder ($+0.071$), in line with \citet{artetxe2023revisiting} and
+\citet{pikuliak2023multiclaim}. The most useful finding is that the two strategies fail on \emph{different}
+claims: of 16 failures of BM25 and 21 of mE5 (no gold abstract in the top 10), only 5 are shared. Combining
+them therefore works: the weighted combination reaches 0.853, on par with BM25 on the English claim (0.842).
+
+\subsection{RQ2: from retrieval to verdict}
+
+\begin{table}[!htb]
+  \centering
+  \begin{tabular}{llc}
+    \toprule
+    Verifier & Evidence & macro-F1 \\
+    \midrule
+    DeBERTa & none & 0.180 \\
+    DeBERTa & gold abstracts, English claim (oracle) & 0.672 \\
+    DeBERTa & gold abstracts, back-translated claim & 0.645 \\
+    \midrule
+    DeBERTa & BM25, English claim, top 3 & 0.586 \\
+    DeBERTa & BM25, back-translated claim, top 3 & 0.554 \\
+    DeBERTa & mE5 on the Italian claim, top 3 & 0.515 \\
+    mDeBERTa & mE5 on the Italian claim, top 3 (no translation at all) & 0.434 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Verdict quality on the 300 dev claims.}
+  \label{tab:verification}
+\end{table}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/verification_decomposition.pdf}
+  \caption{Where each wrong verdict comes from (top-3 evidence). Red: the verifier is wrong even with the gold
+  abstracts.}
+  \label{fig:decomposition}
+\end{figure}
+
+Without evidence the verifier always answers \textsc{nei} (0.180); with the gold abstracts it reaches 0.672
+(Table~\ref{tab:verification}). Retrieval costs about 0.09 macro-F1 with respect to the oracle, both in English
+($-0.086$ [$-0.133$, $-0.039$]) and in Italian ($-0.091$ [$-0.135$, $-0.047$]). Translation itself costs
+little: with the gold abstracts, the back-translated claim loses $-0.027$ [$-0.064$, $+0.009$]. The difference
+between the two Italian retrievers disappears at the verdict ($-0.038$ [$-0.091$, $+0.014$]). Avoiding
+translation altogether is clearly worse ($-0.119$ [$-0.187$, $-0.054$]), mostly because the multilingual
+verifier is weaker even with the gold abstracts (0.556).
+
+Figure~\ref{fig:decomposition} explains why retrieval differences fade: the verifier is wrong \emph{even with
+the gold abstracts} on 76--91 claims, while 30--52 claims are lost because of the evidence. Using 3 abstracts
+instead of 1 does not help: fewer gold abstracts are missed, but more \textsc{nei} claims are decided by an
+abstract on the same topic that is not evidence. \textsc{contradict} is the hardest class, and claims with a
+negation or a number are harder for the verifier.
+
+\subsection{RQ3: why does each approach fail?}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/logit_success1.pdf}
+  \caption{Logistic regression of ``gold abstract at rank 1'' on claim properties (188 claims, one model per
+  system, 95\% intervals). Points left of zero make success less likely.}
+  \label{fig:logit}
+\end{figure}
+
+\paragraph{Translation changes the words.}
+For 115 of the 188 claims the back-translation lost at least one word that the English claim shares with the
+gold abstract. On these claims BM25 drops from 0.866 (English claim) to 0.761 (back-translation); on the other
+73 it does not drop (0.802 vs.\ 0.822). In the regression (Figure~\ref{fig:logit}) losing a shared word has an
+odds ratio of 0.21 [0.08, 0.58] for BM25 on the back-translation, and no effect on the control, BM25 on the
+English claim (0.73, $p=0.53$), nor on mE5 (1.16, $p=0.67$). An example: \emph{``Autophagy declines in aged
+organisms''} comes back as \emph{``Autophagia decreases in elderly organisms''}. The meaning is the same, but no
+content word matches the abstract any more: the gold abstract falls from rank 1 to 6 for BM25, while mE5 keeps
+it at rank 1.
+
+\paragraph{Other properties.}
+For every system the strongest predictor is the overlap between claim and gold abstract. This comes from how
+SciFact claims were written, starting from sentences that cite the abstract, and it favours lexical retrieval
+on this dataset; mE5 depends on it much less. Italian claims that need many subword pieces (rare technical
+words) are more often missed by translate-then-BM25 but not by mE5: they are hard \emph{for the translator}.
+Numbers, acronyms and negation have no significant effect on retrieval with this number of claims.
+
+\paragraph{Manual analysis.}
+Table~\ref{tab:errors} summarises the 101 failures. In 29 of the 36 failures of translate-then-BM25 the
+back-translation \emph{keeps the meaning} of the Italian claim and only uses different words; in 10 of them
+BM25 fails on the English claim as well. Only 7 back-translations change the meaning, all by damaging a rare
+technical word (\emph{invadopodia} $\to$ \emph{invapode}, \emph{glycolysis} $\to$ \emph{glycolosis}). For
+mE5, about half of the failures put first an abstract on the right topic that is not the evidence. On the
+verdict side, most errors with gold evidence concern evidence that supports or refutes the claim only through
+a step of reasoning, and the \textsc{nei} claims wrongly decided by an abstract are verifier errors, not doubtful
+labels.
+
+\begin{table}[!htb]
+  \centering
+  \begin{tabular}{lr}
+    \toprule
+    Cause (source) & cases \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Retrieval failures (61)}} \\
+    back-translation keeps the meaning (human) & 29 / 36 \\
+    back-translation changes the meaning (human) & 7 / 36 \\
+    BM25 fails on the English claim too (rule) & 23 / 61 \\
+    mE5 puts first an on-topic abstract that is not evidence (human) & 22 / 41 \\
+    \midrule
+    \multicolumn{2}{l}{\emph{Verdict failures (40)}} \\
+    evidence needs a step of reasoning (human) & 13 / 17 \\
+    \textsc{nei} claim decided by an abstract that is real evidence (human) & 1 / 23 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Manual analysis of 101 failures. Causes are not exclusive; each human question is asked only where
+  it applies (117 answers in total).}
+  \label{tab:errors}
+\end{table}
+
+\section{Concluding remarks}
+
+\paragraph{Discussion.}
+For Italian claims and English scientific evidence, translate-then-BM25 is a strong baseline, as
+\citet{artetxe2023revisiting} found for classification and \citet{pikuliak2023multiclaim} for fact-check
+retrieval: it is not worse than a small multilingual encoder, and translation helps the encoder too. The paired
+design shows \emph{why} it fails when it fails: not because the translation is wrong, but because a correct
+translation does not use the same words as the abstract. This is exactly where a dense model is robust, so the
+two strategies fail on different claims and their combination closes the language gap in retrieval. For the
+verdict, however, the gains are mostly absorbed by the verifier: with an off-the-shelf NLI model the problem is
+reasoning over the evidence, not finding it.
+
+\paragraph{Limits.}
+One dataset, and only 188 (retrieval) or 300 (verdict) claims, so small differences cannot be detected; the
+lexical overlap of SciFact favours BM25. The Italian claims are post-edited translations, not claims written by
+Italian speakers. One translation system and small models, chosen for a laptop. The verifier is not fine-tuned.
+The manual analysis has a single annotator, who is not a native English speaker; to limit this, the questions
+were in Italian and the translation question compared the back-translation with the annotator's own Italian
+claim.
+
+\paragraph{Future work.}
+Claims written natively in Italian, a translator that keeps technical terms, a second annotator to measure
+agreement, and a verifier fine-tuned on scientific claims.
+
+\section*{Use of generative AI}
+Claude Opus 5.5 (Anthropic) was used (1)~to produce the \emph{draft} Italian translation of the 300 dev
+claims, which the author reviewed in full and post-edited (2 claims changed); (2)~as a coding assistant to
+design the experiments with the author and to write the code of the repository, which is covered by unit tests
+and whose results were re-run and checked by the author; (3)~to draft this paper, the slides and the speaker
+notes from the result files, after which the author checked every number against the repository and revised
+the text. The manual error analysis (all 117 answers) was done by the author without AI assistance, and no LLM
+was used as a judge. OPUS-MT, E5/mE5 and (m)DeBERTa are open models used as parts of the system.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
