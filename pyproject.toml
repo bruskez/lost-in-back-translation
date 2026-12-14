@@ -29,7 +29,7 @@ analysis = ["statsmodels>=0.14"]
 notebooks = ["nbformat>=5.9", "nbconvert>=7", "ipykernel>=6"]
 
 [tool.setuptools.packages.find]
-where = ["src"]
+include = ["xfc*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -7,6 +7,7 @@ __pycache__/
 .cache/
 
 # LaTeX build files (the PDF is copied to Report.pdf at the root)
+paper
 paper/*.aux
 paper/*.bbl
 paper/*.blg

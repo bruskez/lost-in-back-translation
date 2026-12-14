@@ -46,7 +46,7 @@ per-claim files they read are not in the repository: run `retrieval` and `verifi
 ```
 ├── main.py                 # command-line entry point
 ├── Report.pdf              # the report (LaTeX sources in paper/)
-├── src/
+├── xfc/                    # Python package with all the logic
 │   ├── data/               # SciFact loader, Italian claims
 │   ├── retrieval/          # BM25, dense encoders, fusion, BM25 tuning
 │   ├── verification/       # NLI verifier and verdict pipeline
